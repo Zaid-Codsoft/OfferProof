@@ -1,0 +1,251 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>OfferProof</title>
+<meta name="claude:search" content="OfferProof is a job offer scam checker. Paste a job post, recruiter email or WhatsApp message and it scores the scam risk from 0 to 100, lists each red flag with the exact line that triggered it, and says what to do next. Black and white layout with a mint score panel, like a fraud detector or phishing checker for job seekers.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0b0b0b);--ink:light-dark(#0b0b0b,#f3f3f3);--mute:light-dark(#5b5b5b,#a3a3a3);--line:light-dark(#e3e3e3,#2a2a2a);--mint:light-dark(#b8f5d0,#123d27);--mint-ink:light-dark(#0b0b0b,#b8f5d0);--soft:light-dark(#f5f5f5,#161616);--bad:light-dark(#b3261e,#ff8a80);--warn:light-dark(#8a5a00,#ffcc66)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:'Space Grotesk',Inter,sans-serif;line-height:1.05;margin:0}
+.wrap{max-width:1240px;margin:0 auto;padding:0 20px}
+button,input,textarea{font:inherit;color:inherit}
+button{cursor:pointer;min-height:44px;border-radius:10px;border:1px solid var(--ink);background:var(--ink);color:var(--bg);padding:0 18px;font-weight:600}
+button.ghost{background:transparent;color:var(--ink);border-color:var(--line)}
+:focus-visible{outline:3px solid #22a868;outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+header{border-bottom:1px solid var(--line)}
+header .wrap{display:flex;align-items:center;justify-content:space-between;gap:16px;min-height:64px}
+.logo{font:700 20px 'Space Grotesk',sans-serif;display:flex;align-items:center;gap:10px}
+.logo i{width:22px;height:22px;border-radius:6px;background:var(--mint);border:2px solid var(--ink);display:inline-block}
+header nav a{color:var(--mute);text-decoration:none;margin-left:18px;font-size:15px}
+@media(max-width:600px){header nav{display:none}}
+</style>
+<header><div class="wrap">
+  <div class="logo"><i></i>OfferProof</div>
+  <nav><a href="#check" data-v="check">Check a message</a><a href="#companies" data-v="companies">For companies</a><a href="#plans">Plans</a></nav>
+</div></header>
+<style>
+header nav a.on{color:var(--ink);font-weight:600}
+@media(max-width:600px){header nav{display:flex}header nav a{margin-left:12px;font-size:14px}header nav a[href="#plans"]{display:none}}
+.proof{border:2px solid var(--mint-ink);border-radius:14px;padding:14px 16px;display:flex;flex-direction:column;gap:6px;font-size:15px}
+.proof b{font:700 19px/1.2 'Space Grotesk',sans-serif}
+.proof code{font-size:13px;overflow-wrap:anywhere}
+.proof a{color:inherit}
+.proof.bad{border-color:var(--bad);color:var(--bad);background:var(--bg)}
+.proof[hidden]{display:none}
+</style>
+<main id="v-check">
+
+<style>
+.hero{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,.9fr);border-bottom:1px solid var(--line)}
+.hero .in{padding:36px 28px 36px max(20px,calc((100vw - 1240px)/2 + 20px))}
+.hero h1{font-size:clamp(32px,4.6vw,52px);max-width:15ch}
+.hero p.lead{color:var(--mute);margin:14px 0 22px;max-width:56ch}
+label{display:block;font-size:14px;font-weight:600;margin:0 0 6px}
+textarea,input{width:100%;font-size:16px;border:1px solid var(--line);background:var(--soft);border-radius:12px;padding:14px}
+textarea{min-height:190px;resize:vertical;line-height:1.5}
+.row{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px;margin-top:12px}
+.acts{display:flex;flex-wrap:wrap;gap:10px;margin-top:16px;align-items:center}
+.samples{display:flex;flex-wrap:wrap;gap:8px;margin-top:18px;align-items:center}
+.samples span{font-size:13px;color:var(--mute)}
+.samples button{min-height:36px;font-size:14px;padding:0 12px;font-weight:500}
+.panel{background:var(--mint);color:var(--mint-ink);padding:36px max(20px,calc((100vw - 1240px)/2 + 20px)) 36px 28px;display:flex;flex-direction:column;gap:16px}
+.score{font:700 clamp(84px,12vw,148px)/0.9 'Space Grotesk',sans-serif;letter-spacing:-0.03em}
+.score small{font-size:.28em;letter-spacing:0;font-weight:500}
+.verdict{font:700 26px/1.15 'Space Grotesk',sans-serif}
+.advice{max-width:46ch}
+.meter{height:12px;border-radius:99px;background:color-mix(in srgb,var(--mint-ink) 14%,transparent);overflow:hidden}
+.meter b{display:block;height:100%;width:0;background:var(--mint-ink);transition:width .4s ease}
+.idle{opacity:.75}
+@media(max-width:860px){.hero{grid-template-columns:minmax(0,1fr)}.hero .in,.panel{padding:28px 20px}.row{grid-template-columns:minmax(0,1fr)}}
+</style>
+<section class="hero">
+  <form class="in" id="f">
+    <h1>Is this job offer real?</h1>
+    <p class="lead">Paste the job post, recruiter email or WhatsApp message. OfferProof checks it against the patterns behind fake remote jobs, fee scams and task scams, and shows you the exact lines that look wrong. If the company signed the offer with OfferProof, you also see whether it really came from them. Nothing you paste leaves your browser.</p>
+    <label for="msg">The offer or message</label>
+    <textarea id="msg" placeholder="Paste the full message here…" maxlength="20000"></textarea>
+    <div class="row">
+      <div><label for="email">Sender email (optional)</label><input id="email" type="text" inputmode="email" autocomplete="off" placeholder="recruiter@company.com"></div>
+      <div><label for="co">Company they claim to be (optional)</label><input id="co" type="text" autocomplete="off" placeholder="e.g. Amazon"></div>
+    </div>
+    <div class="acts">
+      <button type="submit">Check this offer</button>
+      <button type="button" class="ghost" id="clear">Clear</button>
+    </div>
+    <div class="samples"><span>Try a sample message:</span>
+      <button type="button" class="ghost" data-s="0">WhatsApp task offer</button>
+      <button type="button" class="ghost" data-s="1">"Microsoft" data entry</button>
+      <button type="button" class="ghost" data-s="2">Normal recruiter email</button>
+      <button type="button" class="ghost" id="demoSigned">Signed offer</button>
+      <button type="button" class="ghost" id="demoForged">Edited signed offer</button>
+    </div>
+  </form>
+  <aside class="panel" aria-live="polite">
+    <div class="score" id="score">–<small> / 100 risk</small></div>
+    <div class="meter"><b id="bar"></b></div>
+    <div class="verdict" id="verdict">Waiting for a message</div>
+    <p class="advice idle" id="advice">Paste something on the left and press Check. You will get a score, every red flag found, and what to do next.</p>
+    <div class="proof" id="proof" hidden></div>
+  </aside>
+</section>
+
+<style>
+.res{padding-block:36px 8px}
+.res h2{font-size:30px;margin-bottom:16px}
+.flags{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,340px),1fr));gap:14px}
+.flag{border:1px solid var(--line);border-radius:14px;padding:18px;display:flex;flex-direction:column;gap:8px}
+.flag h3{font-size:19px}
+.flag .meta{font-size:13px;color:var(--mute);display:flex;gap:10px;flex-wrap:wrap}
+.flag .meta b{color:var(--bad);font-weight:600}
+.flag .meta b.w{color:var(--warn)}
+.flag q{display:block;background:var(--soft);border-radius:8px;padding:10px 12px;font-size:14px;quotes:none;overflow-wrap:anywhere}
+.flag.good{border-color:#22a868}
+.flag.good .meta b{color:#1b8a55}
+.empty{color:var(--mute)}
+.share{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin:20px 0 0}
+.share span{font-size:14px;color:var(--mute)}
+#results[hidden]{display:none}
+</style>
+<section class="wrap res" id="results" hidden>
+  <h2 id="rh">What we found</h2>
+  <div class="flags" id="flags"></div>
+  <div id="posWrap"><h2 style="margin-top:30px">Signs that look normal</h2><div class="flags" id="pos"></div></div>
+  <div class="share"><button type="button" class="ghost" id="copy">Copy report</button><span id="copied"></span></div>
+</section>
+
+<style>
+.how{padding-block:48px;border-top:1px solid var(--line);margin-top:36px}
+.how h2,.plans h2{font-size:clamp(28px,3.4vw,40px);margin-bottom:22px}
+.steps{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:22px}
+.steps div{border-top:3px solid var(--ink);padding-top:12px}
+.steps h3{font-size:20px;margin-bottom:6px}
+.steps p{margin:0;color:var(--mute)}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:22px;margin-top:36px}
+.stats div{background:var(--soft);border-radius:14px;padding:20px}
+.stats b{display:block;font:700 40px/1 'Space Grotesk',sans-serif;margin-bottom:8px}
+.stats span{color:var(--mute);font-size:15px}
+.stats a{color:var(--mute);font-size:13px}
+</style>
+<section class="wrap how" id="how">
+  <h2>Built on how job scams actually work</h2>
+  <div class="steps">
+    <div><h3>Money signals</h3><p>Registration or training fees, security deposits, JazzCash, Easypaisa, gift card or crypto payments, fake cheques for "equipment".</p></div>
+    <div><h3>Contact signals</h3><p>Free email inboxes, look-alike company domains, moving you to WhatsApp or Telegram, interviews over chat.</p></div>
+    <div><h3>Job signals</h3><p>Paid tasks for liking videos, reshipping parcels, high pay for no skills, deposits to "unlock" earnings.</p></div>
+    <div><h3>Pressure signals</h3><p>Deadlines in hours, limited seats, "100% genuine" promises, early requests for CNIC, bank details or OTP codes.</p></div>
+  </div>
+  <div class="stats">
+    <div><b>$501M</b><span>reported lost to US job scams in 2024, up from $90M in 2020 (FTC data via Fortune).</span></div>
+    <div><b>95%</b><span>of job seekers say they have seen fake job offers (Monster 2026 Job Scam Report).</span></div>
+    <div><b>44%</b><span>of Gen Z job seekers have run into job scams, twice the rate of Baby Boomers (Norton).</span></div>
+  </div>
+</section>
+
+</main>
+
+<style>
+.co{padding-block:36px 48px}
+.co h1{font-size:clamp(32px,4.6vw,52px);max-width:18ch}
+.co .lead{color:var(--mute);max-width:62ch;margin:14px 0 26px}
+.cgrid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:22px}
+.step{border:1px solid var(--line);border-radius:16px;padding:22px;display:flex;flex-direction:column;gap:12px}
+.step h2{font-size:24px}
+.step p{margin:0;color:var(--mute)}
+.step .n{font:700 14px 'Space Grotesk',sans-serif;background:var(--mint);color:var(--mint-ink);border-radius:99px;padding:2px 10px;align-self:flex-start}
+pre.out{background:var(--soft);border-radius:12px;padding:14px;font-size:13px;white-space:pre-wrap;word-break:break-all;margin:0}
+.msg{font-size:14px;color:var(--mute);min-height:1.4em}
+.msg.err{color:var(--bad)}
+.keyline{font-size:14px}
+details{border-top:1px solid var(--line);padding-top:12px}
+summary{cursor:pointer;font-weight:600;min-height:32px}
+.disabled{opacity:.5;pointer-events:none}
+@media(max-width:860px){.cgrid{grid-template-columns:minmax(0,1fr)}}
+</style>
+<main id="v-companies" hidden>
+<section class="wrap co">
+  <h1>Prove your offers are really from you</h1>
+  <p class="lead">Scammers copy your logo and your recruiters' names. With OfferProof you sign each offer or interview invite with a key only your company holds, and publish the matching public key on your own website. Any candidate can paste your message into OfferProof and see it is genuine, or that someone changed it. Your keys are created in this browser and never sent anywhere.</p>
+  <div class="cgrid">
+    <form class="step" id="kf">
+      <span class="n">Step 1</span>
+      <h2>Create your company key</h2>
+      <p>Do this once. You get a small text file to put on your website.</p>
+      <div><label for="cdom">Company domain</label><input id="cdom" type="text" autocomplete="off" placeholder="example.com"></div>
+      <div><label for="cch">Official hiring channels (optional)</label><input id="cch" type="text" autocomplete="off" placeholder="careers@example.com, linkedin.com/company/example"></div>
+      <div class="acts"><button type="submit">Create key</button></div>
+      <p class="msg" id="kmsg"></p>
+      <div id="kout" hidden>
+        <p class="keyline">Key ID <code id="kid"></code>. Publish this exactly as <code id="kpath"></code>:</p>
+        <pre class="out" id="txt"></pre>
+        <div class="acts"><button type="button" class="ghost" id="copyTxt">Copy hiring.txt</button><button type="button" class="ghost" id="copyBk">Copy key backup</button></div>
+        <p class="msg">The key backup lets you sign from another computer. Keep it as safe as a password. This browser also remembers the key, when it can.</p>
+      </div>
+      <details><summary>Restore a key from backup</summary>
+        <label for="privateKey">Key backup</label>
+        <textarea id="privateKey" autocomplete="off" style="min-height:90px" placeholder="Paste the key backup text"></textarea>
+        <div class="acts"><button type="button" class="ghost" id="restore">Restore key</button></div>
+      </details>
+    </form>
+    <form class="step disabled" id="sf">
+      <span class="n">Step 2</span>
+      <h2>Sign an offer or interview invite</h2>
+      <p>Paste the proof block at the end of your email or message.</p>
+      <div><label for="srec">Recruiter email</label><input id="srec" type="text" inputmode="email" autocomplete="off" placeholder="sara@example.com"></div>
+      <div><label for="scand">Candidate name or email</label><input id="scand" type="text" autocomplete="off" placeholder="Ali Khan"></div>
+      <div><label for="srole">Role</label><input id="srole" type="text" autocomplete="off" placeholder="Backend Engineer"></div>
+      <div><label for="sterms">Key terms (optional)</label><textarea id="sterms" style="min-height:90px" placeholder="Salary, start date, interview time, anything the candidate should be able to trust"></textarea></div>
+      <div><label for="sdays">Valid for (days)</label><input id="sdays" type="number" min="1" max="365" value="30"></div>
+      <div class="acts"><button type="submit">Sign</button></div>
+      <p class="msg" id="smsg"></p>
+      <div id="sout" hidden><pre class="out" id="block"></pre><div class="acts"><button type="button" class="ghost" id="copyBlock">Copy proof</button><button type="button" class="ghost" id="tryIt">Test it in the checker</button></div></div>
+    </form>
+  </div>
+</section>
+</main>
+
+<style>
+.plans{padding-block:48px 56px;border-top:1px solid var(--line)}
+.tiers{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:16px}
+.tier{border:1px solid var(--line);border-radius:16px;padding:22px;display:flex;flex-direction:column;gap:10px}
+.tier.hi{background:var(--mint);color:var(--mint-ink);border-color:var(--mint)}
+.tier h3{font-size:22px}
+.tier .p{font:700 34px/1 'Space Grotesk',sans-serif}
+.tier .p small{font-size:15px;font-weight:500}
+.tier ul{margin:0;padding-left:18px}
+.tier li{margin:4px 0}
+.note{font-size:13px;color:var(--mute);margin-top:14px}
+</style>
+<section class="wrap plans" id="plans">
+  <h2>Free for job seekers. Paid for the people who post jobs.</h2>
+  <div class="tiers">
+    <div class="tier"><h3>Free</h3><div class="p">$0</div><ul><li>Unlimited checks in the browser</li><li>Red flags with evidence</li><li>Copyable report to warn friends</li></ul></div>
+    <div class="tier hi"><h3>Companies</h3><div class="p">$9<small> / recruiter / month</small></div><ul><li>Signed offers and interview invites (free for 1 recruiter)</li><li>Branded verify page and team key management</li><li>Alerts when someone fakes your recruiters</li></ul></div>
+    <div class="tier"><h3>Job boards and universities</h3><div class="p">API<small> per scan</small></div><ul><li>Scan every post before it goes live</li><li>Show "Signed by employer" on listings</li><li>Shared database of reported scams</li></ul></div>
+  </div>
+  <p class="note">Paid plans and the API are planned, not live yet. The checker spots common patterns. It cannot prove an unsigned offer is real, so always verify the company through its official website.</p>
+</section>
+
+<script>
+/*ENGINE*/
+</script>
+<script>
+/*PROOF*/
+</script>
+<script>
+/*APP*/
+</script>
+<script type="module">const h=self.claude?.hot,$=i=>document.getElementById(i),v=e=>/checkbox|radio/.test(e.type)?e.checked:e.value,was={},t={},L=new Promise(r=>addEventListener('DOMContentLoaded',r)).then(()=>document.querySelectorAll('input,textarea,select').forEach(e=>{if(/^[cr]|-o/.test(e.type)||!/[^a-z](file|select-m.*|pass(wd|words?|code|phrase|port)?|pwd|[a-z]*(secret|token)|(api|private)[\W_]*keys?|cc(n.*)?|(credit|debit)?card(n.*)?|cv[vc]|security[\W_]*(code|num.*)|ssn|iban|pin(code)?|t?otp|(account|routing)[\W_]*n(um(ber)?|o)|one-time)[^a-z]/i.test(['',e.type,e.id,e.name,e.autocomplete,e.ariaLabel,e.placeholder,e.labels?.[0]?.textContent,''].join().replace(/[A-Z]+/g,c=>' '+c)))was[e.id]=v(e)}));let n=0;for(const x of['keydown','pointerdown'])addEventListener(x,e=>e.isTrusted&&(n=0),true);addEventListener('input',e=>{t[e.target.id]=1;h?.snapshot(()=>({_:Object.keys(t).filter(i=>i in was&&$(i)).map(i=>[i,was[i],v($(i))]),n:n+1}))},true);h?.ready(async d=>{await L;if((n=d.n|0)<9)d._?.forEach(([i,a,b])=>{const e=$(i),c=e&&v(e);if(e&&was[i]===a&&c!==b)if(b===!!b)e.click();else if(e.value=b,e.value!==b)e.value=c;else for(const x of['input','change'])e.dispatchEvent(new Event(x,{bubbles:true}))})})</script>
+</body>
+</html>

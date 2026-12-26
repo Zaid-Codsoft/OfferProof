@@ -1,0 +1,13 @@
+{
+  "name": "offerproof",
+  "version": "1.0.0",
+  "description": "Trust layer for job offers: scam scoring plus employer-signed offers verified against the company's own domain.",
+  "license": "MIT",
+  "private": true,
+  "engines": { "node": ">=20" },
+  "scripts": {
+    "build": "node build.js",
+    "test": "node --test engine.test.js proof.test.js server/server.test.js",
+    "start": "node build.js && node server/server.js"
+  }
+}
