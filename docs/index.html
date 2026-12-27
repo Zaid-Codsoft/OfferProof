@@ -1,0 +1,942 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>OfferProof</title>
+<meta name="claude:search" content="OfferProof is a job offer scam checker. Paste a job post, recruiter email or WhatsApp message and it scores the scam risk from 0 to 100, lists each red flag with the exact line that triggered it, and says what to do next. Black and white layout with a mint score panel, like a fraud detector or phishing checker for job seekers.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0b0b0b);--ink:light-dark(#0b0b0b,#f3f3f3);--mute:light-dark(#5b5b5b,#a3a3a3);--line:light-dark(#e3e3e3,#2a2a2a);--mint:light-dark(#b8f5d0,#123d27);--mint-ink:light-dark(#0b0b0b,#b8f5d0);--soft:light-dark(#f5f5f5,#161616);--bad:light-dark(#b3261e,#ff8a80);--warn:light-dark(#8a5a00,#ffcc66)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:'Space Grotesk',Inter,sans-serif;line-height:1.05;margin:0}
+.wrap{max-width:1240px;margin:0 auto;padding:0 20px}
+button,input,textarea{font:inherit;color:inherit}
+button{cursor:pointer;min-height:44px;border-radius:10px;border:1px solid var(--ink);background:var(--ink);color:var(--bg);padding:0 18px;font-weight:600}
+button.ghost{background:transparent;color:var(--ink);border-color:var(--line)}
+:focus-visible{outline:3px solid #22a868;outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+header{border-bottom:1px solid var(--line)}
+header .wrap{display:flex;align-items:center;justify-content:space-between;gap:16px;min-height:64px}
+.logo{font:700 20px 'Space Grotesk',sans-serif;display:flex;align-items:center;gap:10px}
+.logo i{width:22px;height:22px;border-radius:6px;background:var(--mint);border:2px solid var(--ink);display:inline-block}
+header nav a{color:var(--mute);text-decoration:none;margin-left:18px;font-size:15px}
+@media(max-width:600px){header nav{display:none}}
+</style>
+<header><div class="wrap">
+  <div class="logo"><i></i>OfferProof</div>
+  <nav><a href="#check" data-v="check">Check a message</a><a href="#companies" data-v="companies">For companies</a><a href="#plans">Plans</a></nav>
+</div></header>
+<style>
+header nav a.on{color:var(--ink);font-weight:600}
+@media(max-width:600px){header nav{display:flex}header nav a{margin-left:12px;font-size:14px}header nav a[href="#plans"]{display:none}}
+.proof{border:2px solid var(--mint-ink);border-radius:14px;padding:14px 16px;display:flex;flex-direction:column;gap:6px;font-size:15px}
+.proof b{font:700 19px/1.2 'Space Grotesk',sans-serif}
+.proof code{font-size:13px;overflow-wrap:anywhere}
+.proof a{color:inherit}
+.proof.bad{border-color:var(--bad);color:var(--bad);background:var(--bg)}
+.proof[hidden]{display:none}
+</style>
+<main id="v-check">
+
+<style>
+.hero{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,.9fr);border-bottom:1px solid var(--line)}
+.hero .in{padding:36px 28px 36px max(20px,calc((100vw - 1240px)/2 + 20px))}
+.hero h1{font-size:clamp(32px,4.6vw,52px);max-width:15ch}
+.hero p.lead{color:var(--mute);margin:14px 0 22px;max-width:56ch}
+label{display:block;font-size:14px;font-weight:600;margin:0 0 6px}
+textarea,input{width:100%;font-size:16px;border:1px solid var(--line);background:var(--soft);border-radius:12px;padding:14px}
+textarea{min-height:190px;resize:vertical;line-height:1.5}
+.row{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px;margin-top:12px}
+.acts{display:flex;flex-wrap:wrap;gap:10px;margin-top:16px;align-items:center}
+.samples{display:flex;flex-wrap:wrap;gap:8px;margin-top:18px;align-items:center}
+.samples span{font-size:13px;color:var(--mute)}
+.samples button{min-height:36px;font-size:14px;padding:0 12px;font-weight:500}
+.panel{background:var(--mint);color:var(--mint-ink);padding:36px max(20px,calc((100vw - 1240px)/2 + 20px)) 36px 28px;display:flex;flex-direction:column;gap:16px}
+.score{font:700 clamp(84px,12vw,148px)/0.9 'Space Grotesk',sans-serif;letter-spacing:-0.03em}
+.score small{font-size:.28em;letter-spacing:0;font-weight:500}
+.verdict{font:700 26px/1.15 'Space Grotesk',sans-serif}
+.advice{max-width:46ch}
+.meter{height:12px;border-radius:99px;background:color-mix(in srgb,var(--mint-ink) 14%,transparent);overflow:hidden}
+.meter b{display:block;height:100%;width:0;background:var(--mint-ink);transition:width .4s ease}
+.idle{opacity:.75}
+@media(max-width:860px){.hero{grid-template-columns:minmax(0,1fr)}.hero .in,.panel{padding:28px 20px}.row{grid-template-columns:minmax(0,1fr)}}
+</style>
+<section class="hero">
+  <form class="in" id="f">
+    <h1>Is this job offer real?</h1>
+    <p class="lead">Paste the job post, recruiter email or WhatsApp message. OfferProof checks it against the patterns behind fake remote jobs, fee scams and task scams, and shows you the exact lines that look wrong. If the company signed the offer with OfferProof, you also see whether it really came from them. Nothing you paste leaves your browser.</p>
+    <label for="msg">The offer or message</label>
+    <textarea id="msg" placeholder="Paste the full message here…" maxlength="20000"></textarea>
+    <div class="row">
+      <div><label for="email">Sender email (optional)</label><input id="email" type="text" inputmode="email" autocomplete="off" placeholder="recruiter@company.com"></div>
+      <div><label for="co">Company they claim to be (optional)</label><input id="co" type="text" autocomplete="off" placeholder="e.g. Amazon"></div>
+    </div>
+    <div class="acts">
+      <button type="submit">Check this offer</button>
+      <button type="button" class="ghost" id="clear">Clear</button>
+    </div>
+    <div class="samples"><span>Try a sample message:</span>
+      <button type="button" class="ghost" data-s="0">WhatsApp task offer</button>
+      <button type="button" class="ghost" data-s="1">"Microsoft" data entry</button>
+      <button type="button" class="ghost" data-s="2">Normal recruiter email</button>
+      <button type="button" class="ghost" id="demoSigned">Signed offer</button>
+      <button type="button" class="ghost" id="demoForged">Edited signed offer</button>
+    </div>
+  </form>
+  <aside class="panel" aria-live="polite">
+    <div class="score" id="score">–<small> / 100 risk</small></div>
+    <div class="meter"><b id="bar"></b></div>
+    <div class="verdict" id="verdict">Waiting for a message</div>
+    <p class="advice idle" id="advice">Paste something on the left and press Check. You will get a score, every red flag found, and what to do next.</p>
+    <div class="proof" id="proof" hidden></div>
+  </aside>
+</section>
+
+<style>
+.res{padding-block:36px 8px}
+.res h2{font-size:30px;margin-bottom:16px}
+.flags{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,340px),1fr));gap:14px}
+.flag{border:1px solid var(--line);border-radius:14px;padding:18px;display:flex;flex-direction:column;gap:8px}
+.flag h3{font-size:19px}
+.flag .meta{font-size:13px;color:var(--mute);display:flex;gap:10px;flex-wrap:wrap}
+.flag .meta b{color:var(--bad);font-weight:600}
+.flag .meta b.w{color:var(--warn)}
+.flag q{display:block;background:var(--soft);border-radius:8px;padding:10px 12px;font-size:14px;quotes:none;overflow-wrap:anywhere}
+.flag.good{border-color:#22a868}
+.flag.good .meta b{color:#1b8a55}
+.empty{color:var(--mute)}
+.share{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin:20px 0 0}
+.share span{font-size:14px;color:var(--mute)}
+#results[hidden]{display:none}
+</style>
+<section class="wrap res" id="results" hidden>
+  <h2 id="rh">What we found</h2>
+  <div class="flags" id="flags"></div>
+  <div id="posWrap"><h2 style="margin-top:30px">Signs that look normal</h2><div class="flags" id="pos"></div></div>
+  <div class="share"><button type="button" class="ghost" id="copy">Copy report</button><span id="copied"></span></div>
+</section>
+
+<style>
+.how{padding-block:48px;border-top:1px solid var(--line);margin-top:36px}
+.how h2,.plans h2{font-size:clamp(28px,3.4vw,40px);margin-bottom:22px}
+.steps{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:22px}
+.steps div{border-top:3px solid var(--ink);padding-top:12px}
+.steps h3{font-size:20px;margin-bottom:6px}
+.steps p{margin:0;color:var(--mute)}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:22px;margin-top:36px}
+.stats div{background:var(--soft);border-radius:14px;padding:20px}
+.stats b{display:block;font:700 40px/1 'Space Grotesk',sans-serif;margin-bottom:8px}
+.stats span{color:var(--mute);font-size:15px}
+.stats a{color:var(--mute);font-size:13px}
+</style>
+<section class="wrap how" id="how">
+  <h2>Built on how job scams actually work</h2>
+  <div class="steps">
+    <div><h3>Money signals</h3><p>Registration or training fees, security deposits, JazzCash, Easypaisa, gift card or crypto payments, fake cheques for "equipment".</p></div>
+    <div><h3>Contact signals</h3><p>Free email inboxes, look-alike company domains, moving you to WhatsApp or Telegram, interviews over chat.</p></div>
+    <div><h3>Job signals</h3><p>Paid tasks for liking videos, reshipping parcels, high pay for no skills, deposits to "unlock" earnings.</p></div>
+    <div><h3>Pressure signals</h3><p>Deadlines in hours, limited seats, "100% genuine" promises, early requests for CNIC, bank details or OTP codes.</p></div>
+  </div>
+  <div class="stats">
+    <div><b>$501M</b><span>reported lost to US job scams in 2024, up from $90M in 2020 (FTC data via Fortune).</span></div>
+    <div><b>95%</b><span>of job seekers say they have seen fake job offers (Monster 2026 Job Scam Report).</span></div>
+    <div><b>44%</b><span>of Gen Z job seekers have run into job scams, twice the rate of Baby Boomers (Norton).</span></div>
+  </div>
+</section>
+
+</main>
+
+<style>
+.co{padding-block:36px 48px}
+.co h1{font-size:clamp(32px,4.6vw,52px);max-width:18ch}
+.co .lead{color:var(--mute);max-width:62ch;margin:14px 0 26px}
+.cgrid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:22px}
+.step{border:1px solid var(--line);border-radius:16px;padding:22px;display:flex;flex-direction:column;gap:12px}
+.step h2{font-size:24px}
+.step p{margin:0;color:var(--mute)}
+.step .n{font:700 14px 'Space Grotesk',sans-serif;background:var(--mint);color:var(--mint-ink);border-radius:99px;padding:2px 10px;align-self:flex-start}
+pre.out{background:var(--soft);border-radius:12px;padding:14px;font-size:13px;white-space:pre-wrap;word-break:break-all;margin:0}
+.msg{font-size:14px;color:var(--mute);min-height:1.4em}
+.msg.err{color:var(--bad)}
+.keyline{font-size:14px}
+details{border-top:1px solid var(--line);padding-top:12px}
+summary{cursor:pointer;font-weight:600;min-height:32px}
+.disabled{opacity:.5;pointer-events:none}
+@media(max-width:860px){.cgrid{grid-template-columns:minmax(0,1fr)}}
+</style>
+<main id="v-companies" hidden>
+<section class="wrap co">
+  <h1>Prove your offers are really from you</h1>
+  <p class="lead">Scammers copy your logo and your recruiters' names. With OfferProof you sign each offer or interview invite with a key only your company holds, and publish the matching public key on your own website. Any candidate can paste your message into OfferProof and see it is genuine, or that someone changed it. Your keys are created in this browser and never sent anywhere.</p>
+  <div class="cgrid">
+    <form class="step" id="kf">
+      <span class="n">Step 1</span>
+      <h2>Create your company key</h2>
+      <p>Do this once. You get a small text file to put on your website.</p>
+      <div><label for="cdom">Company domain</label><input id="cdom" type="text" autocomplete="off" placeholder="example.com"></div>
+      <div><label for="cch">Official hiring channels (optional)</label><input id="cch" type="text" autocomplete="off" placeholder="careers@example.com, linkedin.com/company/example"></div>
+      <div class="acts"><button type="submit">Create key</button></div>
+      <p class="msg" id="kmsg"></p>
+      <div id="kout" hidden>
+        <p class="keyline">Key ID <code id="kid"></code>. Publish this exactly as <code id="kpath"></code>:</p>
+        <pre class="out" id="txt"></pre>
+        <div class="acts"><button type="button" class="ghost" id="copyTxt">Copy hiring.txt</button><button type="button" class="ghost" id="copyBk">Copy key backup</button></div>
+        <p class="msg">The key backup lets you sign from another computer. Keep it as safe as a password. This browser also remembers the key, when it can.</p>
+      </div>
+      <details><summary>Restore a key from backup</summary>
+        <label for="privateKey">Key backup</label>
+        <textarea id="privateKey" autocomplete="off" style="min-height:90px" placeholder="Paste the key backup text"></textarea>
+        <div class="acts"><button type="button" class="ghost" id="restore">Restore key</button></div>
+      </details>
+    </form>
+    <form class="step disabled" id="sf">
+      <span class="n">Step 2</span>
+      <h2>Sign an offer or interview invite</h2>
+      <p>Paste the proof block at the end of your email or message.</p>
+      <div><label for="srec">Recruiter email</label><input id="srec" type="text" inputmode="email" autocomplete="off" placeholder="sara@example.com"></div>
+      <div><label for="scand">Candidate name or email</label><input id="scand" type="text" autocomplete="off" placeholder="Ali Khan"></div>
+      <div><label for="srole">Role</label><input id="srole" type="text" autocomplete="off" placeholder="Backend Engineer"></div>
+      <div><label for="sterms">Key terms (optional)</label><textarea id="sterms" style="min-height:90px" placeholder="Salary, start date, interview time, anything the candidate should be able to trust"></textarea></div>
+      <div><label for="sdays">Valid for (days)</label><input id="sdays" type="number" min="1" max="365" value="30"></div>
+      <div class="acts"><button type="submit">Sign</button></div>
+      <p class="msg" id="smsg"></p>
+      <div id="sout" hidden><pre class="out" id="block"></pre><div class="acts"><button type="button" class="ghost" id="copyBlock">Copy proof</button><button type="button" class="ghost" id="tryIt">Test it in the checker</button></div></div>
+    </form>
+  </div>
+</section>
+</main>
+
+<style>
+.plans{padding-block:48px 56px;border-top:1px solid var(--line)}
+.tiers{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:16px}
+.tier{border:1px solid var(--line);border-radius:16px;padding:22px;display:flex;flex-direction:column;gap:10px}
+.tier.hi{background:var(--mint);color:var(--mint-ink);border-color:var(--mint)}
+.tier h3{font-size:22px}
+.tier .p{font:700 34px/1 'Space Grotesk',sans-serif}
+.tier .p small{font-size:15px;font-weight:500}
+.tier ul{margin:0;padding-left:18px}
+.tier li{margin:4px 0}
+.note{font-size:13px;color:var(--mute);margin-top:14px}
+</style>
+<section class="wrap plans" id="plans">
+  <h2>Free for job seekers. Paid for the people who post jobs.</h2>
+  <div class="tiers">
+    <div class="tier"><h3>Free</h3><div class="p">$0</div><ul><li>Unlimited checks in the browser</li><li>Red flags with evidence</li><li>Copyable report to warn friends</li></ul></div>
+    <div class="tier hi"><h3>Companies</h3><div class="p">$9<small> / recruiter / month</small></div><ul><li>Signed offers and interview invites (free for 1 recruiter)</li><li>Branded verify page and team key management</li><li>Alerts when someone fakes your recruiters</li></ul></div>
+    <div class="tier"><h3>Job boards and universities</h3><div class="p">API<small> per scan</small></div><ul><li>Scan every post before it goes live</li><li>Show "Signed by employer" on listings</li><li>Shared database of reported scams</li></ul></div>
+  </div>
+  <p class="note">Paid plans and the API are planned, not live yet. The checker spots common patterns. It cannot prove an unsigned offer is real, so always verify the company through its official website.</p>
+</section>
+
+<script>
+/*
+ * OfferProof scoring engine.
+ * Pure function, no network calls, no dependencies. Runs in the browser and in Node.
+ * analyze({ text, senderEmail, company }) -> { score, verdict, flags, positives }
+ * score: 0 (looks clean) .. 100 (almost certainly a scam)
+ */
+(function (root) {
+  'use strict';
+
+  const FREE_MAIL = [
+    'gmail.com', 'googlemail.com', 'yahoo.com', 'ymail.com', 'outlook.com', 'hotmail.com',
+    'live.com', 'msn.com', 'aol.com', 'icloud.com', 'me.com', 'proton.me', 'protonmail.com',
+    'gmx.com', 'mail.com', 'yandex.com', 'zoho.com', 'tutanota.com',
+  ];
+
+  // Each rule: id, title, why (shown to user), weight, patterns (case-insensitive regex sources).
+  const RULES = [
+    {
+      id: 'upfront-fee', weight: 34, cat: 'Money',
+      title: 'Asks you to pay to get the job',
+      why: 'Real employers never charge a registration, training, onboarding or security fee.',
+      patterns: [
+        '(registration|training|onboarding|processing|joining|activation|enrol+ment|application|visa|kit)\\s*(fee|fees|charges?|amount)',
+        'security\\s*(deposit|amount|fee)',
+        'refundable\\s*(deposit|fee|amount)',
+        'pay\\s+(a\\s+)?(small\\s+)?(one[- ]time\\s+)?(fee|amount|deposit)',
+        'fee[s]?\\s+(jama|jamaa|ada)\\s*(karni|karein|karo|karen)',
+        'pehle\\s+(fee|payment|paise)',
+      ],
+    },
+    {
+      id: 'wallet-transfer', weight: 22, cat: 'Money',
+      title: 'Payment through mobile wallet, gift card or crypto',
+      why: 'Scammers prefer channels that cannot be reversed: JazzCash, Easypaisa, gift cards, USDT, Bitcoin.',
+      patterns: [
+        'jazz\\s*cash', 'easy\\s*paisa', 'gift\\s*cards?', 'itunes\\s*card', 'google\\s*play\\s*card',
+        '\\busdt\\b', '\\bbitcoin\\b', '\\bbtc\\b', 'crypto\\s*(wallet|transfer|payment)', 'binance',
+        'western\\s*union', 'money\\s*gram', 'zelle', 'cash\\s*app',
+      ],
+    },
+    {
+      id: 'cheque-equipment', weight: 30, cat: 'Money',
+      title: 'Fake cheque or equipment purchase setup',
+      why: 'A common trick: they send a cheque, you buy "equipment" from their vendor, the cheque bounces.',
+      patterns: [
+        '(send|mail|deposit)\\s+(you\\s+)?(a\\s+)?(cheque|check)',
+        '(purchase|buy)\\s+(your\\s+)?(own\\s+)?(equipment|laptop|software|supplies)\\s+(from|through)\\s+(our|the|a)\\s+(approved|certified|designated)?\\s*vendor',
+        'approved\\s+vendor', 'designated\\s+vendor',
+        '(equipment|laptop)\\s+(will\\s+be\\s+)?reimburs',
+        'reimburs\\w*\\s+(you\\s+)?(for\\s+)?(the\\s+)?(equipment|laptop|software)',
+      ],
+    },
+    {
+      id: 'task-scam', weight: 30, cat: 'Job type',
+      title: 'Task or "like and earn" scheme',
+      why: 'Paying you to like videos, rate products or "boost orders" is the classic task scam. Small payouts come first, then you are asked to deposit.',
+      patterns: [
+        '(like|subscribe\\s+to|rate|review|follow)\\s+(youtube\\s+)?(videos?|products?|channels?|hotels?|apps?)\\s+(and|to)\\s+(earn|get\\s+paid|make)',
+        'boost\\s+(orders?|products?|ratings?)', 'complete\\s+\\d+\\s+tasks', 'task\\s*(based)?\\s*(job|work|commission)',
+        'commission\\s+(per|on\\s+each)\\s+task', 'optimi[sz]e\\s+(apps?|products?)\\s+data',
+        'ghar\\s+baith(e|ay)\\s+(kamai|kamayen|kamaein|earn)', 'rozana\\s+\\d+',
+        'daily\\s+(earning|income|profit)\\s+(of\\s+)?(rs\\.?|pkr|\\$)',
+      ],
+    },
+    {
+      id: 'reshipping', weight: 28, cat: 'Job type',
+      title: 'Reshipping or money-moving role',
+      why: 'Receiving packages or money and forwarding them makes you part of fraud, sometimes with legal risk to you.',
+      patterns: [
+        'reship', 'package\\s+(handler|forward|inspector)', 'forward\\s+(the\\s+)?(packages?|parcels?)',
+        'receive\\s+(packages?|parcels?)\\s+at\\s+(your\\s+)?home',
+        '(payment|financial)\\s+(processing|transfer)\\s+(agent|assistant|representative)',
+        'transfer\\s+(the\\s+)?(funds|money)\\s+to', 'use\\s+your\\s+(own\\s+)?bank\\s+account\\s+to\\s+(receive|transfer)',
+      ],
+    },
+    {
+      id: 'chat-move', weight: 16, cat: 'Contact',
+      title: 'Moves the conversation to WhatsApp, Telegram or Signal',
+      why: 'Recruiters at real companies use company email and proper interview tools, not a stranger\'s chat app.',
+      patterns: [
+        'whats\\s*app', 'telegram', '\\bsignal\\s+app\\b', '\\bwickr\\b', 'add\\s+me\\s+on', 'text\\s+me\\s+(on|at)',
+        'contact\\s+(me|us|our\\s+hr)\\s+(on|via)\\s+(whats|tele)', '\\bt\\.me\\/', 'wa\\.me\\/',
+      ],
+    },
+    {
+      id: 'chat-interview', weight: 18, cat: 'Process',
+      title: 'Interview by text chat or no interview at all',
+      why: 'Hiring without a real conversation, or "interviews" done over chat, is a strong scam signal.',
+      patterns: [
+        'interview\\s+(will\\s+be\\s+)?(conducted\\s+)?(via|over|on|through)\\s+(chat|text|whats\\s*app|telegram|google\\s+hangouts|teams\\s+chat)',
+        'no\\s+interview', 'without\\s+(an?\\s+)?interview', 'hired\\s+immediately', 'instant\\s+(hiring|selection|joining)',
+        'you\\s+have\\s+been\\s+(selected|shortlisted)\\s+(based\\s+on|from)\\s+(your\\s+)?(resume|cv|profile)\\s+(on|from)',
+      ],
+    },
+    {
+      id: 'early-pii', weight: 20, cat: 'Data',
+      title: 'Wants sensitive personal data too early',
+      why: 'CNIC/SSN, bank details, card numbers or OTP codes are never needed before a signed offer and proper onboarding.',
+      patterns: [
+        '\\bcnic\\b', 'social\\s+security', '\\bssn\\b', 'bank\\s+(account\\s+)?(details|number|login|statement)',
+        '(debit|credit)\\s+card', '\\botp\\b', 'verification\\s+code', 'copy\\s+of\\s+(your\\s+)?(id|passport|driver)',
+        'id\\s+card\\s+(front\\s+and\\s+back|picture|photo|copy)', 'date\\s+of\\s+birth\\s+and',
+      ],
+    },
+    {
+      id: 'urgency', weight: 10, cat: 'Pressure',
+      title: 'Pressure to act fast',
+      why: 'Urgency stops you from checking. Real offers give you time.',
+      patterns: [
+        'within\\s+(24|48|12|2|1)\\s*(hours|hrs|h)\\b', 'limited\\s+(seats|slots|positions)', 'act\\s+(now|fast|quickly)',
+        'urgent(ly)?\\s+(hiring|required|need)', 'respond\\s+immediately', 'offer\\s+expires', 'only\\s+today', 'last\\s+chance',
+        'jaldi\\s+(karein|karo|karen)',
+      ],
+    },
+    {
+      id: 'vague-easy', weight: 12, cat: 'Job type',
+      title: 'No skills needed, high pay, work from home',
+      why: 'High pay for no experience is the bait in most fake remote jobs.',
+      patterns: [
+        'no\\s+(experience|skills?|qualification)s?\\s+(required|needed|necessary)', 'anyone\\s+can\\s+(do|apply|join)',
+        'students?\\s*,?\\s*(and\\s+)?housewives', 'part[- ]time\\s+(work|job)\\s+from\\s+(home|mobile)',
+        'work\\s+(only\\s+)?\\d+\\s*(-|to)?\\s*\\d*\\s*hours?\\s+(a|per)\\s+day', 'earn\\s+(up\\s+to\\s+)?(\\$|rs\\.?|pkr)\\s*\\d',
+        'just\\s+(a|your)\\s+(phone|mobile|smartphone)',
+      ],
+    },
+    {
+      id: 'guarantee', weight: 10, cat: 'Pressure',
+      title: 'Guaranteed income or "100% genuine" claims',
+      why: 'Legitimate employers rarely promise guarantees or insist they are genuine.',
+      patterns: [
+        'guaranteed\\s+(income|salary|earning|job|placement)', '100\\s*%\\s*(genuine|real|legit|guaranteed|safe)',
+        'not\\s+a\\s+scam', 'no\\s+(risk|investment)\\s+(involved|required)', 'risk[- ]free',
+      ],
+    },
+    {
+      id: 'investment', weight: 24, cat: 'Money',
+      title: 'Asks you to invest or deposit to unlock earnings',
+      why: 'If earning requires you to put money in first, it is an investment scheme, not a job.',
+      patterns: [
+        '(deposit|invest|recharge|top[- ]?up)\\s+(to|and)\\s+(unlock|withdraw|start|earn|continue)',
+        'withdraw(al)?\\s+(fee|tax|charges)', 'minimum\\s+(deposit|investment|recharge)', 'vip\\s+(level|package|plan)',
+        'upgrade\\s+your\\s+(account|level)\\s+to', 'negative\\s+balance',
+      ],
+    },
+  ];
+
+  const POSITIVES = [
+    { id: 'process', title: 'Describes a normal hiring process', patterns: ['(technical|coding|panel|final)\\s+(interview|round|assessment)', 'video\\s+(call|interview)\\s+with', 'hiring\\s+manager', 'reference\\s+check'] },
+    { id: 'specific-skills', title: 'Lists specific skills or experience', patterns: ['\\d\\+?\\s*years?\\s+(of\\s+)?experience', 'experience\\s+(with|in)\\s+[a-z]', 'proficien(t|cy)\\s+in', 'degree\\s+in'] },
+    { id: 'contract', title: 'Mentions a written contract or formal offer letter', patterns: ['(employment|written)\\s+contract', 'offer\\s+letter\\s+(will|after)', 'signed\\s+(contract|agreement)'] },
+  ];
+
+  function compile(list) {
+    return list.map((r) => Object.assign({}, r, { res: r.patterns.map((p) => new RegExp(p, 'i')) }));
+  }
+  const C_RULES = compile(RULES);
+  const C_POS = compile(POSITIVES);
+
+  function snippet(text, idx, len) {
+    const start = Math.max(0, idx - 30);
+    const end = Math.min(text.length, idx + len + 30);
+    return (start > 0 ? '…' : '') + text.slice(start, end).replace(/\s+/g, ' ').trim() + (end < text.length ? '…' : '');
+  }
+
+  function firstMatch(text, res) {
+    for (const re of res) {
+      const m = re.exec(text);
+      if (m) return { index: m.index, match: m[0] };
+    }
+    return null;
+  }
+
+  function normalizeDomain(email) {
+    const e = String(email || '').trim().toLowerCase();
+    const at = e.lastIndexOf('@');
+    if (at < 1 || at === e.length - 1) return '';
+    return e.slice(at + 1).replace(/[^a-z0-9.-]/g, '');
+  }
+
+  function slug(s) {
+    return String(s || '').toLowerCase().replace(/\b(inc|llc|ltd|limited|pvt|private|corp|corporation|co|company|group|plc|gmbh)\b/g, '').replace(/[^a-z0-9]/g, '');
+  }
+
+  // Distance used to catch look-alike domains such as amaz0n-careers or micros0ft-hr.
+  function levenshtein(a, b) {
+    if (a === b) return 0;
+    const dp = Array.from({ length: b.length + 1 }, (_, i) => i);
+    for (let i = 1; i <= a.length; i++) {
+      let prev = dp[0];
+      dp[0] = i;
+      for (let j = 1; j <= b.length; j++) {
+        const tmp = dp[j];
+        dp[j] = Math.min(dp[j] + 1, dp[j - 1] + 1, prev + (a[i - 1] === b[j - 1] ? 0 : 1));
+        prev = tmp;
+      }
+    }
+    return dp[b.length];
+  }
+
+  function emailFlags(email, company) {
+    const out = [];
+    const domain = normalizeDomain(email);
+    if (!email || !String(email).trim()) return out;
+    if (!domain) {
+      out.push({ id: 'bad-email', weight: 6, cat: 'Contact', title: 'Sender address looks malformed', why: 'Check the full address the message came from.', evidence: String(email) });
+      return out;
+    }
+    if (FREE_MAIL.includes(domain)) {
+      out.push({ id: 'free-mail', weight: 18, cat: 'Contact', title: 'Recruiter writes from a free email account', why: 'Company recruiters use the company domain. ' + domain + ' is a free inbox anyone can create.', evidence: email });
+      return out;
+    }
+    const co = slug(company);
+    const base = domain.split('.').slice(0, -1).join('');
+    const label = slug(base.replace(/(careers?|jobs?|hr|hiring|recruit(ment|ing)?|team|official|global|online|work|remote)/g, ''));
+    if (co && co.length >= 3) {
+      if (!base.includes(co)) {
+        const d = levenshtein(label, co);
+        if (d > 0 && d <= 2) {
+          out.push({ id: 'lookalike', weight: 26, cat: 'Contact', title: 'Domain imitates the company name', why: '"' + domain + '" is a near copy of "' + company + '". Look-alike domains are used for impersonation.', evidence: email });
+        } else {
+          out.push({ id: 'domain-mismatch', weight: 12, cat: 'Contact', title: 'Email domain does not match the company', why: 'The message claims to be from ' + company + ' but comes from ' + domain + '.', evidence: email });
+        }
+      } else if (/(careers?|jobs?|hr|hiring|recruit)/.test(base) && base !== co) {
+        out.push({ id: 'suffix-domain', weight: 8, cat: 'Contact', title: 'Company name plus "careers" or "hr" domain', why: 'Domains like company-careers.com are often registered by scammers. Check the official site lists it.', evidence: email });
+      }
+    }
+    return out;
+  }
+
+  function payFlag(text) {
+    // Catches "$45/hour" or "$900 per week" next to no-experience language.
+    const re = /(\$|usd\s*)(\d{2,4})(?:\.\d+)?\s*(?:\/|per|an|a)\s*(hour|hr)\b/i;
+    const m = re.exec(text);
+    if (m && Number(m[2]) >= 35 && /no\s+(experience|skills?)|entry[- ]level|data\s+entry|anyone\s+can/i.test(text)) {
+      return { id: 'pay-mismatch', weight: 16, cat: 'Money', title: 'Pay is far above the level of the work', why: m[0] + ' for entry-level or no-experience work is not realistic.', evidence: snippet(text, m.index, m[0].length) };
+    }
+    return null;
+  }
+
+  function verdictFor(score, flagCount) {
+    if (score >= 60) return { level: 'scam', label: 'Very likely a scam', advice: 'Do not pay, do not share documents, stop replying. Report the post to the site where you found it.' };
+    if (score >= 30) return { level: 'risky', label: 'Serious warning signs', advice: 'Verify independently before going further: find the company\'s official careers page and contact them through it, not through this message.' };
+    if (flagCount > 0) return { level: 'caution', label: 'A few things to check', advice: 'Nothing conclusive, but confirm the points below before sharing personal details.' };
+    return { level: 'clean', label: 'No common scam patterns found', advice: 'That is not proof it is real. Still verify the company and never pay to get a job.' };
+  }
+
+  function analyze(input) {
+    const text = String((input && input.text) || '').slice(0, 20000);
+    const senderEmail = String((input && input.senderEmail) || '').slice(0, 320);
+    const company = String((input && input.company) || '').slice(0, 120);
+
+    const flags = [];
+    for (const r of C_RULES) {
+      const m = firstMatch(text, r.res);
+      if (m) flags.push({ id: r.id, weight: r.weight, cat: r.cat, title: r.title, why: r.why, evidence: snippet(text, m.index, m.match.length) });
+    }
+    const pf = payFlag(text);
+    if (pf) flags.push(pf);
+    flags.push(...emailFlags(senderEmail, company));
+    // Flags from other checks (e.g. a broken signed proof) join the same score.
+    const extra = Array.isArray(input && input.extraFlags) ? input.extraFlags : [];
+    for (const f of extra) if (f && typeof f.weight === 'number') flags.push(f);
+
+    const positives = [];
+    for (const p of C_POS) {
+      const m = firstMatch(text, p.res);
+      if (m) positives.push({ id: p.id, title: p.title, evidence: snippet(text, m.index, m.match.length) });
+    }
+
+    // Diminishing combination: each flag removes part of the remaining "clean" probability.
+    let clean = 1;
+    for (const f of flags) clean *= 1 - f.weight / 100;
+    let score = Math.round((1 - clean) * 100);
+    // Positives soften only weak evidence; they cannot cancel a payment demand.
+    const hardMoney = flags.some((f) => f.cat === 'Money' && f.weight >= 22);
+    if (!hardMoney) score = Math.max(0, score - positives.length * 6);
+    score = Math.min(100, score);
+
+    flags.sort((a, b) => b.weight - a.weight);
+    return { score, verdict: verdictFor(score, flags.length), flags, positives, checkedChars: text.length };
+  }
+
+  const api = { analyze, RULES, _internal: { levenshtein, normalizeDomain, slug } };
+  if (typeof module !== 'undefined' && module.exports) module.exports = api;
+  else root.OfferProof = api;
+})(typeof self !== 'undefined' ? self : this);
+
+</script>
+<script>
+/*
+ * OfferProof signed proofs.
+ * A company publishes an ECDSA P-256 public key at https://<domain>/.well-known/hiring.txt.
+ * Recruiters sign offer details in the browser. Candidates paste the message and the proof is verified.
+ * Uses WebCrypto only (browser and Node 20+). No network calls in this file.
+ */
+(function (root) {
+  'use strict';
+
+  const subtle = (globalThis.crypto && globalThis.crypto.subtle) || null;
+  const ALG = { name: 'ECDSA', namedCurve: 'P-256' };
+  const SIGN = { name: 'ECDSA', hash: 'SHA-256' };
+  const BEGIN = '-----BEGIN OFFERPROOF-----';
+  const END = '-----END OFFERPROOF-----';
+  const FIELDS = ['v', 'iss', 'by', 'kid', 'pub', 'to', 'role', 'terms', 'iat', 'exp'];
+
+  function need() {
+    if (!subtle) throw new Error('This browser does not support WebCrypto. Use a recent Chrome, Edge, Firefox or Safari.');
+  }
+
+  function b64u(bytes) {
+    let s = '';
+    const a = bytes instanceof Uint8Array ? bytes : new Uint8Array(bytes);
+    for (let i = 0; i < a.length; i++) s += String.fromCharCode(a[i]);
+    return btoa(s).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+  }
+  function unb64u(str) {
+    if (!/^[A-Za-z0-9_-]*$/.test(str)) throw new Error('bad base64');
+    const s = str.replace(/-/g, '+').replace(/_/g, '/') + '==='.slice((str.length + 3) % 4);
+    const bin = atob(s);
+    const out = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
+    return out;
+  }
+  const enc = (s) => new TextEncoder().encode(s);
+  const dec = (b) => new TextDecoder().decode(b);
+
+  async function sha256hex(bytes) {
+    const h = new Uint8Array(await subtle.digest('SHA-256', bytes));
+    return Array.from(h, (x) => x.toString(16).padStart(2, '0')).join('');
+  }
+
+  // Canonical JSON: fixed key order, so the same payload always signs to the same bytes.
+  function canonical(p) {
+    const o = {};
+    for (const k of FIELDS) if (p[k] !== undefined) o[k] = p[k];
+    return JSON.stringify(o);
+  }
+
+  function cleanDomain(d) {
+    const s = String(d || '').trim().toLowerCase().replace(/^https?:\/\//, '').replace(/\/.*$/, '').replace(/^www\./, '');
+    if (!/^[a-z0-9-]+(\.[a-z0-9-]+)+$/.test(s) || s.length > 253) throw new Error('Enter a valid company domain, like example.com');
+    return s;
+  }
+
+  async function generateKey() {
+    need();
+    const kp = await subtle.generateKey(ALG, true, ['sign', 'verify']);
+    const raw = new Uint8Array(await subtle.exportKey('raw', kp.publicKey));
+    const priv = await subtle.exportKey('jwk', kp.privateKey);
+    const pub = b64u(raw);
+    const kid = (await sha256hex(raw)).slice(0, 16);
+    return { kid, pub, privateJwk: priv };
+  }
+
+  function hiringTxt(domain, key, opts) {
+    const d = cleanDomain(domain);
+    const o = opts || {};
+    const lines = [
+      '# hiring.txt for ' + d + ' (OfferProof v1)',
+      '# Publish this file at https://' + d + '/.well-known/hiring.txt',
+      'key: ' + key.kid + ' ' + key.pub,
+    ];
+    if (o.channels) lines.push('channels: ' + String(o.channels).replace(/[\r\n]+/g, ' ').trim());
+    lines.push('never: ' + (o.never ? String(o.never).replace(/[\r\n]+/g, ' ').trim() : 'ask for payment, ask for bank or card details, interview over chat apps'));
+    return lines.join('\n') + '\n';
+  }
+
+  // Parses a hiring.txt file into { keys: [{kid,pub}], channels, never }.
+  function parseHiringTxt(text) {
+    const out = { keys: [], channels: '', never: '' };
+    for (const line of String(text || '').split(/\r?\n/)) {
+      const m = /^\s*(key|channels|never)\s*:\s*(.+?)\s*$/i.exec(line);
+      if (!m) continue;
+      const k = m[1].toLowerCase();
+      if (k === 'key') {
+        const [kid, pub] = m[2].split(/\s+/);
+        if (/^[0-9a-f]{16}$/.test(kid || '') && /^[A-Za-z0-9_-]{40,}$/.test(pub || '')) out.keys.push({ kid, pub });
+      } else out[k] = m[2];
+    }
+    return out;
+  }
+
+  async function sign(input, privateJwk, key) {
+    need();
+    const p = {
+      v: 1,
+      iss: cleanDomain(input.domain),
+      by: String(input.recruiter || '').trim().slice(0, 200),
+      kid: key.kid,
+      pub: key.pub,
+      to: String(input.candidate || '').trim().slice(0, 200),
+      role: String(input.role || '').trim().slice(0, 200),
+      terms: String(input.terms || '').trim().slice(0, 1500),
+      iat: Math.floor((input.now || Date.now()) / 1000),
+    };
+    if (!p.role) throw new Error('Role is required');
+    if (!p.to) throw new Error('Candidate name or email is required');
+    const days = Number(input.validDays || 30);
+    if (days > 0) p.exp = p.iat + Math.round(Math.min(days, 365) * 86400);
+    const pk = await subtle.importKey('jwk', privateJwk, ALG, false, ['sign']);
+    const body = canonical(p);
+    const sig = new Uint8Array(await subtle.sign(SIGN, pk, enc(body)));
+    const token = b64u(enc(body)) + '.' + b64u(sig);
+    // Wrap at 64 chars so it survives email and chat apps.
+    return BEGIN + '\n' + token.match(/.{1,64}/g).join('\n') + '\n' + END;
+  }
+
+  function extract(text) {
+    const s = String(text || '');
+    const a = s.indexOf(BEGIN);
+    if (a < 0) return null;
+    const b = s.indexOf(END, a);
+    if (b < 0) return { error: 'The proof block is cut off. Ask the sender to paste it again in full.' };
+    return { token: s.slice(a + BEGIN.length, b).replace(/[\s>]+/g, '') };
+  }
+
+  // Returns { found:false } or { found:true, status:'valid'|'invalid'|'expired'|'malformed', payload, reason }
+  async function verify(text, opts) {
+    const ex = extract(text);
+    if (!ex) return { found: false };
+    if (ex.error) return { found: true, status: 'malformed', reason: ex.error };
+    need();
+    const parts = ex.token.split('.');
+    if (parts.length !== 2) return { found: true, status: 'malformed', reason: 'The proof block is not in the right format.' };
+    let payload, bodyBytes, sig;
+    try {
+      bodyBytes = unb64u(parts[0]);
+      sig = unb64u(parts[1]);
+      payload = JSON.parse(dec(bodyBytes));
+    } catch (e) {
+      return { found: true, status: 'malformed', reason: 'The proof block is damaged or was edited.' };
+    }
+    if (!payload || payload.v !== 1 || typeof payload.pub !== 'string' || typeof payload.iss !== 'string') {
+      return { found: true, status: 'malformed', reason: 'Unknown proof version.' };
+    }
+    if (canonical(payload) !== dec(bodyBytes)) {
+      return { found: true, status: 'invalid', payload, reason: 'The proof contents were rearranged or edited after signing.' };
+    }
+    let raw;
+    try { raw = unb64u(payload.pub); } catch (e) { return { found: true, status: 'malformed', reason: 'Bad public key.' }; }
+    const kid = (await sha256hex(raw)).slice(0, 16);
+    if (kid !== payload.kid) return { found: true, status: 'invalid', payload, reason: 'The key ID does not match the key inside the proof.' };
+    let ok = false;
+    try {
+      const pk = await subtle.importKey('raw', raw, ALG, false, ['verify']);
+      ok = await subtle.verify(SIGN, pk, sig, bodyBytes);
+    } catch (e) { ok = false; }
+    if (!ok) return { found: true, status: 'invalid', payload, reason: 'The signature does not match. Someone changed the offer after it was signed, or forged it.' };
+    const now = Math.floor(((opts && opts.now) || Date.now()) / 1000);
+    if (payload.exp && now > payload.exp) return { found: true, status: 'expired', payload, reason: 'This proof has expired. Ask the company for a fresh one.' };
+    return { found: true, status: 'valid', payload };
+  }
+
+  // Checks a verified payload against the company's published hiring.txt contents.
+  function matchDomainFile(payload, hiringText) {
+    const f = parseHiringTxt(hiringText);
+    const hit = f.keys.find((k) => k.kid === payload.kid && k.pub === payload.pub);
+    return { listed: !!hit, keys: f.keys.length, channels: f.channels, never: f.never };
+  }
+
+  const api = { generateKey, hiringTxt, parseHiringTxt, sign, verify, extract, matchDomainFile, cleanDomain, BEGIN, END };
+  if (typeof module !== 'undefined' && module.exports) module.exports = api;
+  else root.OfferProofSign = api;
+})(typeof self !== 'undefined' ? self : this);
+
+</script>
+<script>
+{
+  const $ = (id) => document.getElementById(id);
+  const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const S = self.OfferProofSign;
+  const KEY_STORE = 'offerproof.companyKey.v1';
+  const SAMPLES = [
+    { text: 'Assalam o Alaikum! Ghar baithe kamai karein. Like YouTube videos and earn Rs 3000 daily. Students and housewives can join. Registration fee sirf Rs 1500 JazzCash pe bhejein, refundable. 100% genuine. Limited seats, jaldi karein. Contact our HR on WhatsApp: wa.me/923000000000', email: '', co: '' },
+    { text: 'Congratulations! You have been selected based on your resume on Indeed for a remote Data Entry Clerk position. No experience required, $45/hour, 4 hours a day. The interview will be conducted via Telegram chat. After hiring we will send you a check to purchase your equipment from our approved vendor. Please reply within 24 hours with your bank account details.', email: 'hr.recruitment.dept@gmail.com', co: 'Microsoft' },
+    { text: 'Hi Sara, thanks for applying to the Backend Engineer role. The next step is a 45 minute video call with the hiring manager, followed by a technical interview. The role needs 3+ years experience with PostgreSQL and Node.js. If it goes well you will receive an offer letter after reference checks.', email: 'talent@stripe.com', co: 'Stripe' },
+  ];
+  const UR = { scam: 'Yeh scam lagta hai. Paise na bhejein, documents na dein.', risky: 'Is mein khatray ki nishaniyan hain. Pehle company ki official website se tasdeeq karein.', caution: 'Kuch cheezen check karni hongi.', clean: 'Aam scam wali nishaniyan nahi milin, phir bhi tasdeeq zaroor karein.' };
+  let last = null;
+  let lastProof = null;
+
+  const store = {
+    get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } },
+    set(k, v) { try { localStorage.setItem(k, v); return true; } catch (e) { return false; } },
+  };
+
+  async function copy(text, out) {
+    try { await navigator.clipboard.writeText(text); if (out) out.textContent = 'Copied'; }
+    catch (e) { if (out) out.textContent = 'Copy was blocked. Select the text and copy it yourself.'; }
+  }
+
+  // ---------- views ----------
+  function show(view) {
+    const v = view === 'companies' ? 'companies' : 'check';
+    $('v-check').hidden = v !== 'check';
+    $('v-companies').hidden = v !== 'companies';
+    document.querySelectorAll('header nav a[data-v]').forEach((a) => a.classList.toggle('on', a.dataset.v === v));
+  }
+  const route = () => { const h = location.hash.slice(1); if (h === 'companies' || h === 'check' || !h) show(h); };
+  addEventListener('hashchange', route);
+  route();
+
+  // ---------- checker ----------
+  function renderProof(p) {
+    const box = $('proof');
+    if (!p || !p.found) { box.hidden = true; box.innerHTML = ''; return; }
+    box.hidden = false;
+    box.classList.toggle('bad', p.status !== 'valid');
+    if (p.status === 'valid') {
+      const d = p.payload;
+      const url = 'https://' + d.iss + '/.well-known/hiring.txt';
+      box.innerHTML = '<b>Signed with a key that claims ' + esc(d.iss) + '</b>' +
+        '<span>For ' + esc(d.to) + ', role: ' + esc(d.role) + (d.by ? ', from ' + esc(d.by) : '') + '</span>' +
+        (d.terms ? '<span>Signed terms: ' + esc(d.terms) + '</span>' : '') +
+        '<span id="domainCheck">Last step: open <a href="' + esc(url) + '" target="_blank" rel="noopener">' + esc(url) + '</a> and check it lists key <code>' + esc(d.kid) + '</code>. If it does, this offer really came from ' + esc(d.iss) + ' and was not changed.</span>';
+      checkDomainOnline(d);
+    } else {
+      box.innerHTML = '<b>' + (p.status === 'expired' ? 'Signed proof has expired' : 'Signed proof is broken') + '</b><span>' + esc(p.reason) + '</span>';
+    }
+  }
+
+  // Works only when the app runs on its own server (see server/). In the hosted demo this quietly does nothing.
+  async function checkDomainOnline(d) {
+    try {
+      const r = await fetch('/api/hiring-txt?domain=' + encodeURIComponent(d.iss), { headers: { accept: 'text/plain' } });
+      if (!r.ok || !(r.headers.get('content-type') || '').startsWith('text/plain')) return;
+      const m = S.matchDomainFile(d, await r.text());
+      const el = $('domainCheck');
+      if (!el) return;
+      el.innerHTML = m.listed
+        ? '<strong>Confirmed:</strong> ' + esc(d.iss) + ' publishes this key. The offer is genuine and unchanged.' + (m.never ? ' The company says it will never: ' + esc(m.never) + '.' : '')
+        : '<strong>Not confirmed:</strong> ' + esc(d.iss) + ' does not publish this key. Treat the offer as fake.';
+      if (!m.listed) $('proof').classList.add('bad');
+    } catch (e) { /* no server available: keep the manual step */ }
+  }
+
+  function render(r) {
+    last = r;
+    $('score').innerHTML = r.score + '<small> / 100 risk</small>';
+    $('bar').style.width = r.score + '%';
+    $('verdict').textContent = r.verdict.label;
+    $('advice').textContent = r.verdict.advice;
+    $('advice').classList.remove('idle');
+    $('results').hidden = false;
+    $('rh').textContent = r.flags.length ? r.flags.length + (r.flags.length === 1 ? ' red flag' : ' red flags') + ' found' : 'No red flags found';
+    $('flags').innerHTML = r.flags.length
+      ? r.flags.map((f) => '<article class="flag"><div class="meta"><b class="' + (f.weight < 15 ? 'w' : '') + '">' + (f.weight >= 22 ? 'Strong signal' : f.weight >= 15 ? 'Signal' : 'Weak signal') + '</b><span>' + esc(f.cat) + '</span></div><h3>' + esc(f.title) + '</h3><p>' + esc(f.why) + '</p><q>' + esc(f.evidence) + '</q></article>').join('')
+      : '<p class="empty">None of the common scam patterns appear in this message.</p>';
+    $('posWrap').hidden = !r.positives.length;
+    $('pos').innerHTML = r.positives.map((p) => '<article class="flag good"><div class="meta"><b>Looks normal</b></div><h3>' + esc(p.title) + '</h3><q>' + esc(p.evidence) + '</q></article>').join('');
+    $('copied').textContent = '';
+  }
+
+  async function run() {
+    const text = $('msg').value.trim();
+    if (!text) { $('msg').focus(); $('verdict').textContent = 'Paste a message first'; return; }
+    try {
+      let proof = { found: false };
+      try { proof = S ? await S.verify(text) : proof; } catch (e) { proof = { found: true, status: 'malformed', reason: e.message }; }
+      lastProof = proof;
+      const extraFlags = [];
+      if (proof.found && proof.status !== 'valid') {
+        extraFlags.push({ id: 'broken-proof', weight: proof.status === 'expired' ? 15 : 45, cat: 'Proof', title: proof.status === 'expired' ? 'Signed proof has expired' : 'Signed proof does not check out', why: proof.reason, evidence: 'OfferProof block in the message' });
+      }
+      // The signed terms are scanned too, so a demand hidden inside the proof is not missed.
+      const signed = proof.payload ? '\n' + [proof.payload.role, proof.payload.terms].filter((x) => typeof x === 'string').join('\n') : '';
+      const r = OfferProof.analyze({ text: text + signed, senderEmail: $('email').value, company: $('co').value, extraFlags });
+      render(r);
+      renderProof(proof);
+      if (innerWidth < 860) $('score').scrollIntoView({ behavior: 'smooth', block: 'start' });
+    } catch (e) {
+      $('verdict').textContent = 'Something went wrong checking this message';
+      console.error(e);
+    }
+  }
+
+  $('f').addEventListener('submit', (e) => { e.preventDefault(); run(); });
+  $('clear').addEventListener('click', () => {
+    for (const id of ['msg', 'email', 'co']) $(id).value = '';
+    $('results').hidden = true; $('score').innerHTML = '–<small> / 100 risk</small>'; $('bar').style.width = '0';
+    $('verdict').textContent = 'Waiting for a message'; $('advice').textContent = 'Paste something on the left and press Check.'; $('advice').classList.add('idle');
+    renderProof(null); $('msg').focus();
+  });
+  document.querySelectorAll('[data-s]').forEach((b) => b.addEventListener('click', () => {
+    const s = SAMPLES[Number(b.dataset.s)];
+    $('msg').value = s.text; $('email').value = s.email; $('co').value = s.co; run();
+  }));
+
+  async function demoBlock() {
+    const k = await S.generateKey();
+    return S.sign({ domain: 'example.com', recruiter: 'sara@example.com', candidate: 'Ali Khan', role: 'Backend Engineer', terms: 'PKR 450,000 a month, remote, start 1 February', validDays: 30 }, k.privateJwk, k);
+  }
+  const demoText = (block) => 'Hi Ali, congratulations! Your offer details are below. Please reply to this email with any questions.\n\n' + block + '\n\nSara, Talent team, Example';
+  $('demoSigned').addEventListener('click', async () => {
+    try { $('msg').value = demoText(await demoBlock()); $('email').value = 'sara@example.com'; $('co').value = 'Example'; run(); }
+    catch (e) { $('verdict').textContent = e.message; }
+  });
+  $('demoForged').addEventListener('click', async () => {
+    try {
+      const block = await demoBlock();
+      const lines = block.split('\n');
+      const token = lines.slice(1, -1).join('');
+      const [body, sig] = token.split('.');
+      const bin = atob(body.replace(/-/g, '+').replace(/_/g, '/') + '==='.slice((body.length + 3) % 4));
+      const j = JSON.parse(new TextDecoder().decode(Uint8Array.from(bin, (c) => c.charCodeAt(0))));
+      j.terms = 'PKR 450,000 a month. Pay Rs 5,000 onboarding fee by JazzCash first';
+      const nb = btoa(String.fromCharCode(...new TextEncoder().encode(JSON.stringify(j)))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+      $('msg').value = demoText(S.BEGIN + '\n' + (nb + '.' + sig).match(/.{1,64}/g).join('\n') + '\n' + S.END);
+      $('email').value = 'sara@example.com'; $('co').value = 'Example'; run();
+    } catch (e) { $('verdict').textContent = e.message; }
+  });
+
+  $('copy').addEventListener('click', () => {
+    if (!last) return;
+    const lines = ['OfferProof report: ' + last.score + '/100 risk, ' + last.verdict.label, UR[last.verdict.level] || '', last.verdict.advice, ''];
+    if (lastProof && lastProof.found) lines.push('Signed proof: ' + lastProof.status + (lastProof.reason ? ' (' + lastProof.reason + ')' : ''));
+    for (const f of last.flags) lines.push('- ' + f.title + ': "' + f.evidence + '"');
+    copy(lines.join('\n'), $('copied'));
+  });
+
+  // ---------- companies ----------
+  let company = null; // { domain, channels, key: {kid,pub,privateJwk} }
+
+  function showKey() {
+    if (!company) return;
+    const txt = S.hiringTxt(company.domain, company.key, { channels: company.channels });
+    $('kid').textContent = company.key.kid;
+    $('kpath').textContent = 'https://' + company.domain + '/.well-known/hiring.txt';
+    $('txt').textContent = txt;
+    $('kout').hidden = false;
+    $('sf').classList.remove('disabled');
+    if (!$('srec').value) $('srec').placeholder = 'name@' + company.domain;
+  }
+
+  function loadSaved() {
+    const raw = store.get(KEY_STORE);
+    if (!raw) return;
+    try {
+      const c = JSON.parse(raw);
+      if (c && c.domain && c.key && c.key.privateJwk) { company = c; $('cdom').value = c.domain; $('cch').value = c.channels || ''; showKey(); $('kmsg').textContent = 'Using the key saved in this browser.'; }
+    } catch (e) { /* ignore broken storage */ }
+  }
+
+  $('kf').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    $('kmsg').className = 'msg';
+    try {
+      if (company && !confirmReplace()) return;
+      const domain = S.cleanDomain($('cdom').value);
+      company = { domain, channels: $('cch').value.trim(), key: await S.generateKey() };
+      const saved = store.set(KEY_STORE, JSON.stringify(company));
+      showKey();
+      $('kmsg').textContent = saved ? 'Key created and saved in this browser.' : 'Key created. This browser cannot save it, so copy the key backup now.';
+    } catch (err) { $('kmsg').textContent = err.message; $('kmsg').className = 'msg err'; }
+  });
+
+  let replaceArmed = false;
+  function confirmReplace() {
+    if (replaceArmed) { replaceArmed = false; return true; }
+    replaceArmed = true;
+    $('kmsg').textContent = 'You already have a key. Press Create key again to replace it. Old signed offers will stop matching your website.';
+    $('kmsg').className = 'msg err';
+    return false;
+  }
+
+  $('copyTxt').addEventListener('click', () => copy($('txt').textContent, $('kmsg')));
+  $('copyBk').addEventListener('click', () => company && copy('OFFERPROOF-KEY-BACKUP ' + btoa(JSON.stringify(company)), $('kmsg')));
+  $('restore').addEventListener('click', () => {
+    $('kmsg').className = 'msg';
+    try {
+      const t = $('privateKey').value.trim().replace(/^OFFERPROOF-KEY-BACKUP\s+/, '');
+      const c = JSON.parse(atob(t));
+      if (!c.domain || !c.key || !c.key.privateJwk || !c.key.kid) throw new Error('bad');
+      company = c; $('cdom').value = c.domain; $('cch').value = c.channels || '';
+      store.set(KEY_STORE, JSON.stringify(c)); showKey(); $('privateKey').value = '';
+      $('kmsg').textContent = 'Key restored.';
+    } catch (e) { $('kmsg').textContent = 'That is not a valid key backup.'; $('kmsg').className = 'msg err'; }
+  });
+
+  $('sf').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    $('smsg').className = 'msg'; $('smsg').textContent = '';
+    if (!company) { $('smsg').textContent = 'Create or restore your company key first.'; $('smsg').className = 'msg err'; return; }
+    try {
+      const block = await S.sign({ domain: company.domain, recruiter: $('srec').value, candidate: $('scand').value, role: $('srole').value, terms: $('sterms').value, validDays: $('sdays').value }, company.key.privateJwk, company.key);
+      $('block').textContent = block; $('sout').hidden = false;
+    } catch (err) { $('smsg').textContent = err.message; $('smsg').className = 'msg err'; }
+  });
+  $('copyBlock').addEventListener('click', () => copy($('block').textContent, $('smsg')));
+  $('tryIt').addEventListener('click', () => {
+    $('msg').value = 'Offer message from ' + (company ? company.domain : '') + '\n\n' + $('block').textContent;
+    $('email').value = $('srec').value; $('co').value = '';
+    location.hash = 'check'; show('check'); run(); scrollTo({ top: 0 });
+  });
+
+  loadSaved();
+}
+
+</script>
+<script type="module">const h=self.claude?.hot,$=i=>document.getElementById(i),v=e=>/checkbox|radio/.test(e.type)?e.checked:e.value,was={},t={},L=new Promise(r=>addEventListener('DOMContentLoaded',r)).then(()=>document.querySelectorAll('input,textarea,select').forEach(e=>{if(/^[cr]|-o/.test(e.type)||!/[^a-z](file|select-m.*|pass(wd|words?|code|phrase|port)?|pwd|[a-z]*(secret|token)|(api|private)[\W_]*keys?|cc(n.*)?|(credit|debit)?card(n.*)?|cv[vc]|security[\W_]*(code|num.*)|ssn|iban|pin(code)?|t?otp|(account|routing)[\W_]*n(um(ber)?|o)|one-time)[^a-z]/i.test(['',e.type,e.id,e.name,e.autocomplete,e.ariaLabel,e.placeholder,e.labels?.[0]?.textContent,''].join().replace(/[A-Z]+/g,c=>' '+c)))was[e.id]=v(e)}));let n=0;for(const x of['keydown','pointerdown'])addEventListener(x,e=>e.isTrusted&&(n=0),true);addEventListener('input',e=>{t[e.target.id]=1;h?.snapshot(()=>({_:Object.keys(t).filter(i=>i in was&&$(i)).map(i=>[i,was[i],v($(i))]),n:n+1}))},true);h?.ready(async d=>{await L;if((n=d.n|0)<9)d._?.forEach(([i,a,b])=>{const e=$(i),c=e&&v(e);if(e&&was[i]===a&&c!==b)if(b===!!b)e.click();else if(e.value=b,e.value!==b)e.value=c;else for(const x of['input','change'])e.dispatchEvent(new Event(x,{bubbles:true}))})})</script>
+</body>
+</html>

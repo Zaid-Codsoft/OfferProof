@@ -12,4 +12,8 @@ for (const [mark, file] of [['/*ENGINE*/', 'engine.js'], ['/*PROOF*/', 'proof.js
 }
 fs.mkdirSync(path.join(__dirname, 'dist'), { recursive: true });
 fs.writeFileSync(path.join(__dirname, 'dist', 'index.html'), html);
+// docs/ is the GitHub Pages copy (Pages can only serve / or /docs).
+fs.mkdirSync(path.join(__dirname, 'docs'), { recursive: true });
+fs.writeFileSync(path.join(__dirname, 'docs', 'index.html'), html);
+fs.writeFileSync(path.join(__dirname, 'docs', '.nojekyll'), '');
 console.log('dist/index.html', html.length, 'bytes');
