@@ -85,6 +85,22 @@ async function fetchHiringTxt(domain) {
   });
 }
 
+// Shared by the Node server and the Netlify/Vercel functions. Returns { status, body }.
+async function lookupHiringTxt(rawDomain) {
+  const domain = validDomain(rawDomain);
+  if (!domain) return { status: 400, body: 'Invalid domain' };
+  const c = cache.get(domain);
+  if (c && Date.now() - c.at < CACHE_MS) return { status: c.status, body: c.body };
+  try {
+    const r = await fetchHiringTxt(domain);
+    const out = { status: r.status, body: r.body || (r.status === 404 ? 'No hiring.txt published' : 'Upstream error') };
+    cache.set(domain, { at: Date.now(), status: out.status, body: out.body });
+    return out;
+  } catch (e) {
+    return { status: typeof e.code === 'number' ? e.code : 502, body: 'Could not fetch hiring.txt' };
+  }
+}
+
 function send(res, status, body, type) {
   res.writeHead(status, {
     'content-type': type || 'text/plain; charset=utf-8',
@@ -106,17 +122,8 @@ async function handle(req, res) {
   if (url.pathname === '/api/hiring-txt') {
     const ip = req.socket.remoteAddress || 'unknown';
     if (rateLimited(ip)) return send(res, 429, 'Too many requests');
-    const domain = validDomain(url.searchParams.get('domain'));
-    if (!domain) return send(res, 400, 'Invalid domain');
-    const c = cache.get(domain);
-    if (c && Date.now() - c.at < CACHE_MS) return send(res, c.status, c.body);
-    try {
-      const r = await fetchHiringTxt(domain);
-      cache.set(domain, { at: Date.now(), status: r.status, body: r.body });
-      return send(res, r.status, r.body || (r.status === 404 ? 'No hiring.txt published' : 'Upstream error'));
-    } catch (e) {
-      return send(res, typeof e.code === 'number' ? e.code : 502, 'Could not fetch hiring.txt');
-    }
+    const r = await lookupHiringTxt(url.searchParams.get('domain'));
+    return send(res, r.status, r.body);
   }
   return send(res, 404, 'Not found');
 }
@@ -127,4 +134,4 @@ if (require.main === module) {
   });
 }
 
-module.exports = { validDomain, isPublicIp, handle };
+module.exports = { validDomain, isPublicIp, handle, lookupHiringTxt };

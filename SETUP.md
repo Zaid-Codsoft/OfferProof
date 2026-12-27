@@ -2,21 +2,16 @@
 
 Everything in this repo runs today with no accounts or keys. The items below are the parts that need an outside service. They are listed in the order I would do them.
 
-## 1. Put the code on GitHub
+## 1. GitHub (done)
 
-The session that built this had no working GitHub token, so the repo was not created automatically.
-
-```bash
-cd offerproof
-git init && git add . && git commit -m "OfferProof v1"
-gh repo create OfferProof --public --source . --push      # or create it on github.com, then:
-# git remote add origin https://github.com/<you>/OfferProof.git && git push -u origin main
-```
+The code is at https://github.com/Zaid-Codsoft/OfferProof. It was created as a private repo; switch it to public under Settings if you want.
 
 ## 2. Deploy (needed for the automatic domain check)
 
 The hosted demo cannot fetch other websites, so in the demo the candidate does the last step themselves: they open `hiring.txt`. With the server running, OfferProof checks the key automatically.
 
+- **Netlify (ready):** Add new site → Import from GitHub → pick `OfferProof`. `netlify.toml` already sets the build (`node build.js`), the publish folder (`dist`) and the `/api/hiring-txt` function. No settings to fill in.
+- **Vercel (ready):** Add New → Project → import `OfferProof`. `vercel.json` sets the build and output folder, and `api/hiring-txt.js` is picked up as a function. No settings to fill in.
 - **Render, Railway or Fly.io:** start command `node build.js && node server/server.js`. Set `PORT` if the host requires it. No database is needed.
 - **Any VPS:** run the same command under `pm2` or `systemd`, behind Caddy or Nginx for HTTPS.
 - Add a custom domain, for example `offerproof.app`. Then publish **your own** `hiring.txt` on it, so the project uses its own method from day one.
